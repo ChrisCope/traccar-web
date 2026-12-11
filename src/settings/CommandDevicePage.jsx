@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useDispatch } from 'react-redux';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   Accordion,
@@ -16,9 +17,11 @@ import SettingsMenu from './components/SettingsMenu';
 import { useCatch } from '../reactHelper';
 import useSettingsStyles from './common/useSettingsStyles';
 import fetchOrThrow from '../common/util/fetchOrThrow';
+import { messagesActions } from '../store';
 
 const CommandDevicePage = () => {
   const navigate = useNavigate();
+  const dispatch = useDispatch();
   const { classes } = useSettingsStyles();
   const t = useTranslation();
 
@@ -30,7 +33,7 @@ const CommandDevicePage = () => {
   const handleSend = useCatch(async () => {
     let command;
     if (savedId) {
-      const response = await fetchOrThrow(`/api/commands/${savedId}`);
+      const response = await fetchOrThrow(`api/commands/${savedId}`);
       command = await response.json();
     } else {
       command = item;
@@ -38,11 +41,17 @@ const CommandDevicePage = () => {
 
     command.deviceId = parseInt(id, 10);
 
-    await fetchOrThrow('/api/commands/send', {
+    const response = await fetchOrThrow('api/commands/send', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(command),
     });
+    dispatch(
+      messagesActions.push({
+        message: t(response.status === 202 ? 'commandQueued' : 'commandSent'),
+        severity: 'success',
+      }),
+    );
     navigate(-1);
   });
 
@@ -53,9 +62,7 @@ const CommandDevicePage = () => {
       <Container maxWidth="xs" className={classes.container}>
         <Accordion defaultExpanded>
           <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-            <Typography variant="subtitle1">
-              {t('sharedRequired')}
-            </Typography>
+            <Typography variant="subtitle1">{t('sharedRequired')}</Typography>
           </AccordionSummary>
           <AccordionDetails className={classes.details}>
             <BaseCommandView
@@ -69,12 +76,7 @@ const CommandDevicePage = () => {
           </AccordionDetails>
         </Accordion>
         <div className={classes.buttons}>
-          <Button
-            type="button"
-            color="primary"
-            variant="outlined"
-            onClick={() => navigate(-1)}
-          >
+          <Button type="button" color="primary" variant="outlined" onClick={() => navigate(-1)}>
             {t('sharedCancel')}
           </Button>
           <Button

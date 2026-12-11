@@ -4,6 +4,7 @@ import TimelineIcon from '@mui/icons-material/Timeline';
 import PauseCircleFilledIcon from '@mui/icons-material/PauseCircleFilled';
 import PlayCircleFilledIcon from '@mui/icons-material/PlayCircleFilled';
 import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive';
+import PlaceIcon from '@mui/icons-material/Place';
 import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import BarChartIcon from '@mui/icons-material/BarChart';
@@ -31,8 +32,8 @@ const ReportsMenu = () => {
       return path;
     }
     const params = new URLSearchParams();
-    if (path === '/reports/chart' || path === '/reports/route') {
-      const [firstDeviceId] = deviceIds;
+    if (path === '/reports/chart' || path === '/reports/route' || path === '/replay') {
+      const firstDeviceId = deviceIds.find((deviceId) => deviceId !== 'all');
       if (firstDeviceId != null) {
         params.append('deviceId', firstDeviceId);
       }
@@ -60,6 +61,12 @@ const ReportsMenu = () => {
           selected={location.pathname === '/reports/events'}
         />
         <MenuItem
+          title={t('sharedGeofences')}
+          link={buildLink('/reports/geofences')}
+          icon={<PlaceIcon />}
+          selected={location.pathname === '/reports/geofences'}
+        />
+        <MenuItem
           title={t('reportTrips')}
           link={buildLink('/reports/trips')}
           icon={<PlayCircleFilledIcon />}
@@ -83,11 +90,7 @@ const ReportsMenu = () => {
           icon={<TrendingUpIcon />}
           selected={location.pathname === '/reports/chart'}
         />
-        <MenuItem
-          title={t('reportReplay')}
-          link="/replay"
-          icon={<RouteIcon />}
-        />
+        <MenuItem title={t('reportReplay')} link={buildLink('/replay')} icon={<RouteIcon />} />
         <MenuItem
           title={t('reportPositions')}
           link={buildLink('/reports/route')}
@@ -116,7 +119,9 @@ const ReportsMenu = () => {
             title={t('statisticsTitle')}
             link="/reports/statistics"
             icon={<BarChartIcon />}
-            selected={location.pathname === '/reports/statistics'}
+            selected={['/reports/statistics', '/reports/device-statistics'].includes(
+              location.pathname,
+            )}
           />
         )}
         {admin && (

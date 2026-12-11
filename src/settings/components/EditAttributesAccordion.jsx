@@ -20,41 +20,38 @@ import AddIcon from '@mui/icons-material/Add';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import AddAttributeDialog from './AddAttributeDialog';
 import { useTranslation } from '../../common/components/LocalizationProvider';
-import { useAttributePreference } from '../../common/util/preferences';
+import useAttributeUnits from '../../common/util/useAttributeUnits';
 import {
-  distanceFromMeters, distanceToMeters, distanceUnitString, speedFromKnots, speedToKnots, speedUnitString, volumeFromLiters, volumeToLiters, volumeUnitString,
-} from '../../common/util/converter';
+  attributeFromRaw,
+  attributeToRaw,
+  attributeUnitString,
+} from '../../common/util/attributeUnits';
 import useFeatures from '../../common/util/useFeatures';
 import useSettingsStyles from '../common/useSettingsStyles';
 
-const EditAttributesAccordion = ({ attribute, attributes, setAttributes, definitions, focusAttribute }) => {
+const EditAttributesAccordion = ({
+  attribute,
+  attributes,
+  setAttributes,
+  definitions,
+  focusAttribute,
+}) => {
   const { classes } = useSettingsStyles();
   const t = useTranslation();
 
   const features = useFeatures();
 
-  const speedUnit = useAttributePreference('speedUnit');
-  const distanceUnit = useAttributePreference('distanceUnit');
-  const volumeUnit = useAttributePreference('volumeUnit');
+  const units = useAttributeUnits();
 
   const [addDialogShown, setAddDialogShown] = useState(false);
 
-  const updateAttribute = (key, value, type, subtype) => {
+  const updateAttribute = (key, value, type, dataType) => {
     const updatedAttributes = { ...attributes };
-    switch (subtype) {
-      case 'speed':
-        updatedAttributes[key] = speedToKnots(Number(value), speedUnit);
-        break;
-      case 'distance':
-        updatedAttributes[key] = distanceToMeters(Number(value), distanceUnit);
-        break;
-      case 'volume':
-        updatedAttributes[key] = volumeToLiters(Number(value), volumeUnit);
-        break;
-      default:
-        updatedAttributes[key] = type === 'number' ? Number(value) : value;
-        break;
-    }
+    updatedAttributes[key] = attributeToRaw(
+      type === 'number' ? Number(value) : value,
+      dataType,
+      units,
+    );
     setAttributes(updatedAttributes);
   };
 
@@ -64,69 +61,62 @@ const EditAttributesAccordion = ({ attribute, attributes, setAttributes, definit
     setAttributes(updatedAttributes);
   };
 
-  const getAttributeName = (key, subtype) => {
+  const getAttributeName = (key, dataType) => {
     const definition = definitions[key];
     const name = definition ? definition.name : key;
-    switch (subtype) {
-      case 'speed':
-        return `${name} (${speedUnitString(speedUnit, t)})`;
-      case 'distance':
-        return `${name} (${distanceUnitString(distanceUnit, t)})`;
-      case 'volume':
-        return `${name} (${volumeUnitString(volumeUnit, t)})`;
-      default:
-        return name;
-    }
+    const unit = attributeUnitString(dataType, units, t);
+    return unit ? `${name} (${unit})` : name;
   };
 
   const getAttributeType = (value) => {
     if (typeof value === 'number') {
       return 'number';
-    } if (typeof value === 'boolean') {
+    }
+    if (typeof value === 'boolean') {
       return 'boolean';
     }
     return 'string';
   };
 
-  const getAttributeSubtype = (key) => {
+  const getAttributeDataType = (key) => {
     const definition = definitions[key];
-    return definition && definition.subtype;
+    return definition && definition.dataType;
   };
 
-  const getDisplayValue = (value, subtype) => {
-    if (value) {
-      switch (subtype) {
-        case 'speed':
-          return speedFromKnots(value, speedUnit);
-        case 'distance':
-          return distanceFromMeters(value, distanceUnit);
-        case 'volume':
-          return volumeFromLiters(value, volumeUnit);
-        default:
-          return value;
-      }
-    }
-    return '';
-  };
+  const getDisplayValue = (value, dataType) => attributeFromRaw(value, dataType, units) ?? '';
 
   const convertToList = (attributes) => {
     const booleanList = [];
     const otherList = [];
-    const excludeAttributes = ['speedUnit', 'distanceUnit', 'altitudeUnit', 'volumeUnit', 'timezone'];
-    Object.keys(attributes || []).filter((key) => !excludeAttributes.includes(key)).forEach((key) => {
-      const value = attributes[key];
-      const type = getAttributeType(value);
-      const subtype = getAttributeSubtype(key);
-      if (type === 'boolean') {
-        booleanList.push({
-          key, value, type, subtype,
-        });
-      } else {
-        otherList.push({
-          key, value, type, subtype,
-        });
-      }
-    });
+    const excludeAttributes = [
+      'speedUnit',
+      'distanceUnit',
+      'altitudeUnit',
+      'volumeUnit',
+      'timezone',
+    ];
+    Object.keys(attributes || [])
+      .filter((key) => !excludeAttributes.includes(key))
+      .forEach((key) => {
+        const value = attributes[key];
+        const type = getAttributeType(value);
+        const dataType = getAttributeDataType(key);
+        if (type === 'boolean') {
+          booleanList.push({
+            key,
+            value,
+            type,
+            dataType,
+          });
+        } else {
+          otherList.push({
+            key,
+            value,
+            type,
+            dataType,
+          });
+        }
+      });
     return [...otherList, ...booleanList];
   };
 
@@ -147,30 +137,32 @@ const EditAttributesAccordion = ({ attribute, attributes, setAttributes, definit
     }
   };
 
-  return features.disableAttributes ? '' : (
+  return features.disableAttributes ? (
+    ''
+  ) : (
     <Accordion defaultExpanded={!!attribute}>
       <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-        <Typography variant="subtitle1">
-          {t('sharedAttributes')}
-        </Typography>
+        <Typography variant="subtitle1">{t('sharedAttributes')}</Typography>
       </AccordionSummary>
       <AccordionDetails className={classes.details}>
-        {convertToList(attributes).map(({
-          key, value, type, subtype,
-        }) => {
+        {convertToList(attributes).map(({ key, value, type, dataType }) => {
           if (type === 'boolean') {
             return (
               <Grid container direction="row" justifyContent="space-between" key={key}>
                 <FormControlLabel
-                  control={(
+                  control={
                     <Checkbox
                       checked={value}
                       onChange={(e) => updateAttribute(key, e.target.checked)}
                     />
-                  )}
-                  label={getAttributeName(key, subtype)}
+                  }
+                  label={getAttributeName(key, dataType)}
                 />
-                <IconButton size="small" className={classes.removeButton} onClick={() => deleteAttribute(key)}>
+                <IconButton
+                  size="small"
+                  className={classes.removeButton}
+                  onClick={() => deleteAttribute(key)}
+                >
                   <CloseIcon fontSize="small" />
                 </IconButton>
               </Grid>
@@ -178,20 +170,20 @@ const EditAttributesAccordion = ({ attribute, attributes, setAttributes, definit
           }
           return (
             <FormControl key={key}>
-              <InputLabel>{getAttributeName(key, subtype)}</InputLabel>
+              <InputLabel>{getAttributeName(key, dataType)}</InputLabel>
               <OutlinedInput
-                label={getAttributeName(key, subtype)}
+                label={getAttributeName(key, dataType)}
                 type={type === 'number' ? 'number' : 'text'}
-                value={getDisplayValue(value, subtype)}
-                onChange={(e) => updateAttribute(key, e.target.value, type, subtype)}
+                value={getDisplayValue(value, dataType)}
+                onChange={(e) => updateAttribute(key, e.target.value, type, dataType)}
                 autoFocus={focusAttribute === key}
-                endAdornment={(
+                endAdornment={
                   <InputAdornment position="end">
                     <IconButton size="small" edge="end" onClick={() => deleteAttribute(key)}>
                       <CloseIcon fontSize="small" />
                     </IconButton>
                   </InputAdornment>
-                )}
+                }
               />
             </FormControl>
           );

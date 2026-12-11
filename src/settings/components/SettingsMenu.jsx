@@ -1,7 +1,6 @@
-import {
-  Divider, List,
-} from '@mui/material';
+import { Divider, List } from '@mui/material';
 import TuneIcon from '@mui/icons-material/Tune';
+import PlaceIcon from '@mui/icons-material/Place';
 import DrawIcon from '@mui/icons-material/Draw';
 import NotificationsIcon from '@mui/icons-material/Notifications';
 import FolderIcon from '@mui/icons-material/Folder';
@@ -11,6 +10,7 @@ import BuildIcon from '@mui/icons-material/Build';
 import PeopleIcon from '@mui/icons-material/People';
 import TodayIcon from '@mui/icons-material/Today';
 import SendIcon from '@mui/icons-material/Send';
+import RouterIcon from '@mui/icons-material/Router';
 import DnsIcon from '@mui/icons-material/Dns';
 import HelpIcon from '@mui/icons-material/Help';
 import PaymentIcon from '@mui/icons-material/Payment';
@@ -19,9 +19,7 @@ import CalculateIcon from '@mui/icons-material/Calculate';
 import { useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { useTranslation } from '../../common/components/LocalizationProvider';
-import {
-  useAdministrator, useManager, useRestriction,
-} from '../../common/util/permissions';
+import { useAdministrator, useManager, useRestriction } from '../../common/util/permissions';
 import useFeatures from '../../common/util/useFeatures';
 import MenuItem from '../../common/components/MenuItem';
 
@@ -121,27 +119,33 @@ const SettingsMenu = () => {
                 selected={location.pathname.startsWith('/settings/command')}
               />
             )}
+            <MenuItem
+              title={t('sharedPoints')}
+              link="/points"
+              icon={<PlaceIcon />}
+              selected={
+                location.pathname === '/points' || location.pathname.startsWith('/settings/point')
+              }
+            />
           </>
         )}
         {billingLink && (
-          <MenuItem
-            title={t('userBilling')}
-            link={billingLink}
-            icon={<PaymentIcon />}
-          />
+          <MenuItem title={t('userBilling')} link={billingLink} icon={<PaymentIcon />} />
         )}
         {supportLink && (
-          <MenuItem
-            title={t('settingsSupport')}
-            link={supportLink}
-            icon={<HelpIcon />}
-          />
+          <MenuItem title={t('settingsSupport')} link={supportLink} icon={<HelpIcon />} />
         )}
       </List>
-      {manager && (
-        <>
-          <Divider />
-          <List>
+      <Divider />
+      <List>
+        <MenuItem
+          title={t('settingsProtocols')}
+          link="/settings/protocols"
+          icon={<RouterIcon />}
+          selected={location.pathname === '/settings/protocols'}
+        />
+        {manager && (
+          <>
             <MenuItem
               title={t('serverAnnouncement')}
               link="/settings/announcement"
@@ -160,11 +164,14 @@ const SettingsMenu = () => {
               title={t('settingsUsers')}
               link="/settings/users"
               icon={<PeopleIcon />}
-              selected={location.pathname.startsWith('/settings/user') && location.pathname !== `/settings/user/${userId}`}
+              selected={
+                location.pathname.startsWith('/settings/user') &&
+                location.pathname !== `/settings/user/${userId}`
+              }
             />
-          </List>
-        </>
-      )}
+          </>
+        )}
+      </List>
     </>
   );
 };
